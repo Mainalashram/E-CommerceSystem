@@ -194,6 +194,18 @@ th {
 }
 
 /* Responsive Adjustments */
+/* A name stays as its owner wrote it. In a Turkish page capital letters would turn Main into MAİN.
+   يبقى الاسم كما كتبه صاحبه، لأن الأحرف الكبيرة التركية تضع نقطة فوق الحرف */
+.user-info-text .font-weight-bold {
+    text-transform: none;
+}
+
+/* On small screens the navigation bar had no space at its sides, so the name of the store touched the edge. */
+/* على الشاشات الصغيرة كان اسم المتجر ملتصقًا بحافة الشاشة */
+@media (max-width: 991.98px) {
+    .main-nav { padding-left: 15px; padding-right: 15px; }
+}
+
 @media (max-width: 768px) {
     .navbar-brand { font-size: 1.4rem !important; }
     .product-img { height: 200px; }
