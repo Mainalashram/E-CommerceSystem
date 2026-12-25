@@ -42,9 +42,16 @@ This project is built with a strategic branding approach to ensure a premium use
 
 ## 📸 Project Showcase
 
-| Desktop View (Full Site) | Mobile View (Responsive) |
-|---|---|
-| ![Desktop View](screenshots/Desktop_View.png) | ![Mobile View](screenshots/Mobile_View.png) |
+<table>
+  <tr>
+    <th>Desktop View (Full Site)</th>
+    <th>Mobile View (Responsive)</th>
+  </tr>
+  <tr>
+    <td><img src="screenshots/Desktop_View.webp" alt="The store on a desktop screen: five wooden panels with prices" width="496"></td>
+    <td><img src="screenshots/Mobile_View.webp" alt="The store on a phone screen" width="304"></td>
+  </tr>
+</table>
 
 ---
 
