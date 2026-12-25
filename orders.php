@@ -4,8 +4,7 @@
  * Displays the history of purchases for the logged-in user.
  */
 
-include 'config.php';
-session_start();
+include_once 'functions.php';
 
 // Redirect to login if the user is not authenticated
 $user_id = $_SESSION['user_id'] ?? null;
@@ -54,7 +53,7 @@ if(!$user_id){
             <tbody>
                <?php
                   // Fetch orders for the logged-in user
-                  $select_orders = mysqli_query($conn, "SELECT * FROM `orders` WHERE user_id = '$user_id' ORDER BY id DESC") or die('Query failed');
+                  $select_orders = db_query($conn, "SELECT * FROM `orders` WHERE user_id = ? ORDER BY id DESC", [$user_id]);
                   
                   if(mysqli_num_rows($select_orders) > 0){
                      while($fetch_order = mysqli_fetch_assoc($select_orders)){
@@ -76,9 +75,9 @@ if(!$user_id){
                   </td>
 
                   <td class="px-4 py-4 align-middle">
-                     <span class="font-weight-bold text-dark"><?php echo $order_method; ?></span>
+                     <span class="font-weight-bold text-dark"><?php echo htmlspecialchars($order_method); ?></span>
                      <div class="small text-muted font-weight-normal mt-1" style="max-width: 300px;">
-                        <?php echo $products; ?>
+                        <?php echo htmlspecialchars($products); ?>
                      </div>
                   </td>
 

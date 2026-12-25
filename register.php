@@ -4,8 +4,7 @@
  * Handles new account creation with password verification.
  */
 
-include 'config.php';
-session_start();
+include_once 'functions.php';
 
 // Redirect to home if user is already logged in
 if(isset($_SESSION['user_id'])){
@@ -15,29 +14,25 @@ if(isset($_SESSION['user_id'])){
 
 if(isset($_POST['submit'])){
 
-   // Sanitize user inputs to prevent SQL Injection
-   $name = mysqli_real_escape_string($conn, $_POST['name']);
-   $email = mysqli_real_escape_string($conn, $_POST['email']);
-   $pass = mysqli_real_escape_string($conn, md5($_POST['password']));
-   $cpass = mysqli_real_escape_string($conn, md5($_POST['cpassword']));
+   $name = trim(field('name'));
+   $email = trim(field('email'));
+   $pass = field('password');
 
-   // Check if the email already exists in the database
-   $select = mysqli_query($conn, "SELECT * FROM `user_form` WHERE email = '$email'") or die('Query failed');
-
-   if(mysqli_num_rows($select) > 0){
+   if($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)){
+      $message[] = 'Lütfen adınızı ve geçerli bir e-posta adresi girin!';
+   } elseif(strlen($pass) < 8){
+      $message[] = 'Şifre en az 8 karakter olmalıdır!';
+   } elseif($pass !== field('cpassword')){
+      $message[] = 'Şifreler birbiriyle eşleşmiyor!';
+   } elseif(email_is_taken($conn, $email)){
       $message[] = 'Bu e-posta adresi zaten kayıtlı!';
    } else {
-      // Validate that both passwords match
-      if($pass != $cpass){
-         $message[] = 'Şifreler birbiriyle eşleşmiyor!';
-      } else {
-         // Insert new user record into the database
-         mysqli_query($conn, "INSERT INTO `user_form`(name, email, password) VALUES('$name', '$email', '$pass')") or die('Query failed');
-         
-         // Redirect to login page after successful registration
-         header('location:login.php?registered=true');
-         exit();
-      }
+      // Only the bcrypt hash of the password is saved
+      db_query($conn, "INSERT INTO `user_form`(name, email, password) VALUES(?, ?, ?)", [$name, $email, password_hash($pass, PASSWORD_DEFAULT)]);
+
+      // Redirect to login page after successful registration
+      header('location:login.php?registered=true');
+      exit();
    }
 }
 ?>
@@ -72,24 +67,25 @@ if(isset($_POST['submit'])){
       ?>
 
       <form action="" method="post">
+         <?php echo token_field(); ?>
          <div class="form-group mb-3">
             <label class="small font-weight-bold text-muted">TAM ADINIZ</label>
-            <input type="text" name="name" required placeholder="Ad Soyad" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
+            <input type="text" name="name" required maxlength="100" placeholder="Ad Soyad" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
          </div>
 
          <div class="form-group mb-3">
             <label class="small font-weight-bold text-muted">E-POSTA</label>
-            <input type="email" name="email" required placeholder="example@mail.com" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
+            <input type="email" name="email" required maxlength="100" placeholder="example@mail.com" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
          </div>
          
          <div class="form-group mb-3">
             <label class="small font-weight-bold text-muted">ŞİFRE BELİRLEYİN</label>
-            <input type="password" name="password" required placeholder="••••••••" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
+            <input type="password" name="password" required minlength="8" placeholder="••••••••" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
          </div>
 
          <div class="form-group mb-4">
             <label class="small font-weight-bold text-muted">ŞİFREYİ TEKRAR GİRİN</label>
-            <input type="password" name="cpassword" required placeholder="••••••••" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
+            <input type="password" name="cpassword" required minlength="8" placeholder="••••••••" class="form-control rounded-pill shadow-sm border-light py-4 px-4">
          </div>
          
          <button type="submit" name="submit" class="add-btn btn-block py-3 rounded-pill shadow border-0 transition">

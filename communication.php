@@ -1,3 +1,4 @@
+<?php include_once 'functions.php'; ?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -25,6 +26,7 @@
         <div class="col-md-7">
             <div class="card shadow-sm border-0 p-4 rounded-lg">
                 <form action="#" method="POST">
+                    <?php echo token_field(); ?>
                     <div class="form-group">
                         <label>Adınız</label>
                         <input type="text" class="form-control" placeholder="Adınızı giriniz" required>

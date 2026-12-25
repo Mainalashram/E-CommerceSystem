@@ -53,7 +53,7 @@ CREATE TABLE `orders` (
   `method` varchar(50) NOT NULL,
   `address` varchar(500) NOT NULL,
   `total_products` varchar(1000) NOT NULL,
-  `total_price` int(100) NOT NULL,
+  `total_price` decimal(10,2) NOT NULL,
   `placed_on` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -101,8 +101,9 @@ CREATE TABLE `user_form` (
   `id` int(100) NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
   `email` varchar(100) NOT NULL,
-  `password` varchar(100) NOT NULL,
-  PRIMARY KEY (`id`)
+  `password` varchar(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -110,7 +111,7 @@ CREATE TABLE `user_form` (
 --
 
 INSERT INTO `user_form` (`id`, `name`, `email`, `password`) VALUES
-(4, 'Main Alashram', 'main.alashram@gmail.com', '6e9bece1914809fb8493146417e722f6');
+(4, 'Main Alashram', 'main.alashram@gmail.com', '$2y$12$5De85jDogj3s1B1APRKoAey1mmVDaW7I/5glwmxCKlxjr79Ronwve');
 
 COMMIT;
 

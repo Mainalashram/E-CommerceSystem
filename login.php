@@ -4,8 +4,7 @@
  * Handles user authentication and session creation.
  */
 
-include 'config.php';
-session_start();
+include_once 'functions.php';
 
 // If user is already logged in, redirect to home page
 if(isset($_SESSION['user_id'])){
@@ -14,28 +13,19 @@ if(isset($_SESSION['user_id'])){
 }
 
 if(isset($_POST['submit'])){
-   // Sanitize inputs to prevent SQL Injection
-   $email = mysqli_real_escape_string($conn, $_POST['email']);
-   $password = mysqli_real_escape_string($conn, md5($_POST['password']));
+   $select = db_query($conn, "SELECT id, password FROM `user_form` WHERE email = ?", [trim(field('email'))]);
+   $user = mysqli_fetch_assoc($select);
 
-   // Query to check user credentials
-   $select = mysqli_query($conn, "SELECT * FROM `user_form` WHERE email = '$email' AND password = '$password'");
-
-   if(mysqli_num_rows($select) > 0){
-      $row = mysqli_fetch_assoc($select);
-      
-      // Start the session for the user
-      $_SESSION['user_id'] = $row['id'];
-      
-      // Set a persistent cookie for 24 hours
-      setcookie('user_id', $row['id'], time() + 86400, "/");
+   if($user && password_is_right($conn, $user, field('password'))){
+      // A new session number after the sign-in, so a number known before it is worth nothing
+      session_regenerate_id(true);
+      $_SESSION['user_id'] = $user['id'];
 
       // Redirect to home page after successful login
       header('location:index.php');
       exit();
-   } else {
-      $error_msg[] = 'Invalid email or password!';
    }
+   $error_msg[] = 'E-posta adresi veya şifre hatalı!';
 }
 ?>
 
@@ -68,6 +58,7 @@ if(isset($_POST['submit'])){
       ?>
 
       <form action="" method="post">
+         <?php echo token_field(); ?>
          <div class="form-group mb-3">
             <label class="small font-weight-bold text-muted">E-POSTA</label>
             <input type="email" name="email" required placeholder="example@mail.com" class="form-control rounded-pill shadow-sm border-light py-4 px-4">

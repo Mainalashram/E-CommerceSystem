@@ -4,11 +4,10 @@
  * Clean, Responsive and Secure Cart System
  */
 
-include 'config.php';
-session_start();
+include_once 'functions.php';
 
 // Authentication Check
-$user_id = $_SESSION['user_id'] ?? ($_COOKIE['user_id'] ?? null);
+$user_id = $_SESSION['user_id'] ?? null;
 
 if(!$user_id){
    header('location:login.php');
@@ -19,31 +18,24 @@ if(!$user_id){
  * UPDATE CART QUANTITY
  */
 if(isset($_POST['update_cart'])){
-   $update_quantity = (int)$_POST['cart_quantity'];
-   $update_id = $_POST['cart_id'];
-   
-   $update_query = mysqli_query($conn, "UPDATE `cart` SET quantity = '$update_quantity' WHERE id = '$update_id' AND user_id = '$user_id'");
-   
-   if($update_query){
-       $message[] = 'Sepet güncellendi!';
-   }
+   db_query($conn, "UPDATE `cart` SET quantity = ? WHERE id = ? AND user_id = ?", [quantity('cart_quantity'), field('cart_id'), $user_id]);
+   $message[] = 'Sepet güncellendi!';
 }
 
 /**
  * REMOVE SINGLE ITEM
  */
-if(isset($_GET['remove'])){
-   $remove_id = $_GET['remove'];
-   mysqli_query($conn, "DELETE FROM `cart` WHERE id = '$remove_id' AND user_id = '$user_id'") or die('query failed');
+if(isset($_POST['remove'])){
+   db_query($conn, "DELETE FROM `cart` WHERE id = ? AND user_id = ?", [field('remove'), $user_id]);
    header('location:sepet.php');
    exit();
 }
-  
+
 /**
  * CLEAR ALL ITEMS
  */
-if(isset($_GET['delete_all'])){
-   mysqli_query($conn, "DELETE FROM `cart` WHERE user_id = '$user_id'") or die('query failed');
+if(isset($_POST['delete_all'])){
+   db_query($conn, "DELETE FROM `cart` WHERE user_id = ?", [$user_id]);
    header('location:sepet.php');
    exit();
 }
@@ -95,7 +87,7 @@ if(isset($_GET['delete_all'])){
                 </thead>
                 <tbody>
                 <?php
-                    $cart_query = mysqli_query($conn, "SELECT * FROM `cart` WHERE user_id = '$user_id'");
+                    $cart_query = db_query($conn, "SELECT * FROM `cart` WHERE user_id = ?", [$user_id]);
                     $grand_total = 0;
                     
                     if(mysqli_num_rows($cart_query) > 0){
@@ -105,14 +97,15 @@ if(isset($_GET['delete_all'])){
                 ?>
                     <tr>
                         <td data-label="Resim">
-                            <img src="images/<?php echo $fetch_cart['image']; ?>" class="rounded" height="70" style="object-fit: cover;">
+                            <img src="images/<?php echo htmlspecialchars($fetch_cart['image']); ?>" class="rounded" height="70" style="object-fit: cover;">
                         </td>
-                        <td data-label="Ürün Adı" class="font-weight-bold"><?php echo $fetch_cart['name']; ?></td>
+                        <td data-label="Ürün Adı" class="font-weight-bold"><?php echo htmlspecialchars($fetch_cart['name']); ?></td>
                         <td data-label="Fiyat">₺<?php echo number_format($fetch_cart['price'], 2); ?></td>
                         <td data-label="Miktar">
                             <form action="" method="post" class="d-flex justify-content-center">
+                                <?php echo token_field(); ?>
                                 <input type="hidden" name="cart_id" value="<?php echo $fetch_cart['id']; ?>">
-                                <input type="number" min="1" name="cart_quantity" value="<?php echo $fetch_cart['quantity']; ?>" class="qty-input mb-0 mr-2">
+                                <input type="number" min="1" max="999" name="cart_quantity" value="<?php echo $fetch_cart['quantity']; ?>" class="qty-input mb-0 mr-2">
                                 <button type="submit" name="update_cart" class="btn btn-sm btn-outline-info rounded-pill">
                                     <i class="fas fa-sync-alt"></i>
                                 </button>
@@ -120,9 +113,12 @@ if(isset($_GET['delete_all'])){
                         </td>
                         <td data-label="Toplam" class="font-weight-bold text-dark">₺<?php echo number_format($sub_total, 2); ?></td>
                         <td data-label="Eylem">
-                            <a href="sepet.php?remove=<?php echo $fetch_cart['id']; ?>" class="text-danger" onclick="return confirm('Bu ürünü silmek istiyor musunuz?');">
-                                <i class="fas fa-trash-alt h5"></i>
-                            </a>
+                            <form action="" method="post" onsubmit="return confirm('Bu ürünü silmek istiyor musunuz?');">
+                                <?php echo token_field(); ?>
+                                <button type="submit" name="remove" value="<?php echo $fetch_cart['id']; ?>" class="btn btn-link text-danger p-0" title="Sil">
+                                    <i class="fas fa-trash-alt h5"></i>
+                                </button>
+                            </form>
                         </td>
                     </tr>
                 <?php
@@ -138,9 +134,12 @@ if(isset($_GET['delete_all'])){
         <?php if($grand_total > 0): ?>
         <div class="row mt-4 align-items-center">
             <div class="col-md-6 mb-3 mb-md-0">
-                <a href="sepet.php?delete_all" class="text-danger small font-weight-bold" onclick="return confirm('Tüm sepeti boşaltmak istiyor musunuz?');">
-                    <i class="fas fa-shopping-basket mr-1"></i> Sepeti Tamamen Boşalt
-                </a>
+                <form action="" method="post" onsubmit="return confirm('Tüm sepeti boşaltmak istiyor musunuz?');">
+                    <?php echo token_field(); ?>
+                    <button type="submit" name="delete_all" class="btn btn-link text-danger font-weight-bold p-0" style="font-size: 80%;">
+                        <i class="fas fa-shopping-basket mr-1"></i> Sepeti Tamamen Boşalt
+                    </button>
+                </form>
             </div>
             <div class="col-md-6 text-md-right">
                 <div class="bg-white p-3 rounded shadow-sm border">

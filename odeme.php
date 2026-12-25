@@ -1,6 +1,10 @@
 <?php
-include 'config.php';
-session_start();
+/**
+ * ATAKET WOOD - Checkout Page
+ * Turns the cart into an order.
+ */
+
+include_once 'functions.php';
 
 $user_id = $_SESSION['user_id'] ?? null;
 
@@ -10,33 +14,35 @@ if(!$user_id){
 }
 
 // Retrieve account holder (current user) data
-$user_query = mysqli_query($conn, "SELECT name FROM `user_form` WHERE id = '$user_id'");
+$user_query = db_query($conn, "SELECT name FROM `user_form` WHERE id = ?", [$user_id]);
 $fetch_user = mysqli_fetch_assoc($user_query);
 
 $cart_total = 0;
 $all_products = [];
-$select_cart = mysqli_query($conn, "SELECT * FROM `cart` WHERE user_id = '$user_id'");
-if(mysqli_num_rows($select_cart) > 0){
-   while($fetch_cart = mysqli_fetch_assoc($select_cart)){
-      $all_products[] = $fetch_cart['name'].' ('.$fetch_cart['quantity'].')';
-      $cart_total += ($fetch_cart['price'] * $fetch_cart['quantity']);
-   }
+$select_cart = db_query($conn, "SELECT * FROM `cart` WHERE user_id = ?", [$user_id]);
+while($fetch_cart = mysqli_fetch_assoc($select_cart)){
+   $all_products[] = $fetch_cart['name'].' ('.$fetch_cart['quantity'].')';
+   $cart_total += ($fetch_cart['price'] * $fetch_cart['quantity']);
 }
 $total_products = implode(', ', $all_products);
 
 $show_success = false;
 
-if(isset($_POST['place_order'])){
-   $receiver_name = mysqli_real_escape_string($conn, $_POST['receiver_name']); 
-   $number = mysqli_real_escape_string($conn, $_POST['number']);
-   $method = mysqli_real_escape_string($conn, $_POST['method']);
-   $address = mysqli_real_escape_string($conn, $_POST['address']);
+if(isset($_POST['place_order']) && $cart_total > 0){
+   $receiver_name = trim(field('receiver_name'));
+   $number = trim(field('number'));
+   $method = field('method');
+   $address = trim(field('address'));
 
-   $insert_order = mysqli_query($conn, "INSERT INTO `orders`(user_id, name, number, method, address, total_products, total_price) 
-      VALUES('$user_id', '$receiver_name', '$number', '$method', '$address', '$total_products', '$cart_total')") or die('Order query failed');
-
-   if($insert_order){
-      mysqli_query($conn, "DELETE FROM `cart` WHERE user_id = '$user_id'");
+   if($receiver_name === '' || $number === '' || $address === '' || !in_array($method, ['Kapıda Ödeme', 'Banka Havalesi'], true)){
+      $message[] = 'Lütfen tüm teslimat bilgilerini doldurun!';
+   } else {
+      // The order and the empty cart are saved together, or neither of them
+      mysqli_begin_transaction($conn);
+      db_query($conn, "INSERT INTO `orders`(user_id, name, number, method, address, total_products, total_price) VALUES(?, ?, ?, ?, ?, ?, ?)",
+         [$user_id, $receiver_name, $number, $method, $address, $total_products, $cart_total]);
+      db_query($conn, "DELETE FROM `cart` WHERE user_id = ?", [$user_id]);
+      mysqli_commit($conn);
       $show_success = true;
    }
 }
@@ -63,11 +69,11 @@ if(isset($_POST['place_order'])){
       <div class="success-card shadow-lg p-5">
          <div class="mb-4"><i class="fas fa-check-circle" style="font-size: 70px; color: #2ecc71;"></i></div>
          
-         <h3 class="font-weight-bold mb-4" style="color: var(--primary-wood);">Sayın <?php echo $fetch_user['name']; ?></h3>
+         <h3 class="font-weight-bold mb-4" style="color: var(--primary-wood);">Sayın <?php echo htmlspecialchars($fetch_user['name']); ?></h3>
          
          <div style="line-height: 1.8; color: #555; font-size: 17px;">
             <p>
-               <strong><?php echo htmlspecialchars($_POST['receiver_name']); ?></strong> adına oluşturduğunuz siparişiniz tarafımıza ulaşmıştır ve en kısa sürede teslim edilecektir.
+               <strong><?php echo htmlspecialchars($receiver_name); ?></strong> adına oluşturduğunuz siparişiniz tarafımıza ulaşmıştır ve en kısa sürede teslim edilecektir.
             </p>
             <p class="font-weight-bold mt-3" style="color: var(--accent-gold);">Bizi tercih ettiğiniz için teşekkür ederiz.</p>
          </div>
@@ -89,7 +95,15 @@ if(isset($_POST['place_order'])){
       </div>
 
       <div class="checkout-form p-4 p-md-5 bg-white shadow-sm rounded-lg border-top" style="border-top: 5px solid var(--primary-wood) !important;">
+         <?php
+         if(isset($message)){
+            foreach($message as $msg){
+               echo '<div class="alert alert-danger py-2 small text-center">'.$msg.'</div>';
+            }
+         }
+         ?>
          <form action="" method="post">
+            <?php echo token_field(); ?>
             <h5 class="font-weight-bold mb-4" style="color: var(--accent-gold); border-bottom: 1px solid #eee; padding-bottom: 15px;">
                <i class="fas fa-truck mr-2"></i> Teslimat Bilgileri
             </h5>
@@ -98,7 +112,7 @@ if(isset($_POST['place_order'])){
                <div class="col-md-6 mb-3">
                   <div class="p-3 rounded border shadow-sm bg-light">
                      <label class="small text-muted d-block mb-1 font-weight-bold">ALICI ADI (Alıcının adı)</label>
-                     <input type="text" name="receiver_name" value="<?php echo $fetch_user['name']; ?>" class="form-control border-0 bg-transparent p-0 shadow-none font-weight-bold" required>
+                     <input type="text" name="receiver_name" maxlength="100" value="<?php echo htmlspecialchars($fetch_user['name']); ?>" class="form-control border-0 bg-transparent p-0 shadow-none font-weight-bold" required>
                      <small class="text-muted" style="font-size: 10px;">* Başka birine gönderiyorsanız ismi değiştirebilirsiniz.</small>
                   </div>
                </div>
@@ -106,14 +120,14 @@ if(isset($_POST['place_order'])){
                <div class="col-md-6 mb-3">
                   <div class="p-3 rounded border shadow-sm bg-light">
                      <label class="small text-muted d-block mb-1 font-weight-bold">İLETİŞİM NUMARASI</label>
-                     <input type="text" name="number" placeholder="05xx xxx xx xx" class="form-control border-0 bg-transparent p-0 shadow-none font-weight-bold" required>
+                     <input type="text" name="number" maxlength="12" placeholder="05xx xxx xx xx" class="form-control border-0 bg-transparent p-0 shadow-none font-weight-bold" required>
                   </div>
                </div>
             </div>
 
             <div class="mb-4">
                <label class="small font-weight-bold text-muted text-uppercase">Teslimat Adresi</label>
-               <textarea name="address" class="form-control mt-2 shadow-none" rows="3" placeholder="Mahalle, Sokak, Daire..." required style="border-radius:10px; border: 1px solid #ddd;"></textarea>
+               <textarea name="address" maxlength="500" class="form-control mt-2 shadow-none" rows="3" placeholder="Mahalle, Sokak, Daire..." required style="border-radius:10px; border: 1px solid #ddd;"></textarea>
             </div>
             
             <div class="row align-items-center bg-light p-4 rounded-lg shadow-sm">

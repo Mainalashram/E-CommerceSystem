@@ -1,4 +1,4 @@
-<?php include 'config.php'; ?>
+<?php include_once 'functions.php'; ?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>

@@ -3,12 +3,7 @@
  * ATAKET WOOD - User Profile Settings
  */
 
-include 'config.php';
-
-// Safe session start
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+include_once 'functions.php';
 
 $user_id = $_SESSION['user_id'] ?? null;
 
@@ -20,30 +15,37 @@ if(!$user_id){
 $message = [];
 
 if(isset($_POST['update_profile'])){
-   $update_name = mysqli_real_escape_string($conn, $_POST['update_name']);
-   $update_email = mysqli_real_escape_string($conn, $_POST['update_email']);
+   $update_name = trim(field('update_name'));
+   $update_email = trim(field('update_email'));
 
-   mysqli_query($conn, "UPDATE `user_form` SET name = '$update_name', email = '$update_email' WHERE id = '$user_id'") or die('Query failed');
+   if($update_name === '' || !filter_var($update_email, FILTER_VALIDATE_EMAIL)){
+      $message[] = 'Lütfen adınızı ve geçerli bir e-posta adresi girin!';
+   }elseif(email_is_taken($conn, $update_email, $user_id)){
+      $message[] = 'Bu e-posta adresi zaten kayıtlı!';
+   }else{
+      db_query($conn, "UPDATE `user_form` SET name = ?, email = ? WHERE id = ?", [$update_name, $update_email, $user_id]);
+      $message[] = 'Bilgiler güncellendi!';
+   }
 
-   if(!empty($_POST['update_pass']) || !empty($_POST['new_pass']) || !empty($_POST['confirm_pass'])){
-      $old_pass = $_POST['old_pass'];
-      $update_pass = mysqli_real_escape_string($conn, md5($_POST['update_pass']));
-      $new_pass = mysqli_real_escape_string($conn, md5($_POST['new_pass']));
-      $confirm_pass = mysqli_real_escape_string($conn, md5($_POST['confirm_pass']));
+   // The password changes only when one of its three fields is filled in
+   if(field('update_pass') !== '' || field('new_pass') !== '' || field('confirm_pass') !== ''){
+      $select = db_query($conn, "SELECT id, password FROM `user_form` WHERE id = ?", [$user_id]);
 
-      if($update_pass != $old_pass){
+      if(!password_is_right($conn, mysqli_fetch_assoc($select), field('update_pass'))){
          $message[] = 'Eski şifre hatalı!';
-      }elseif($new_pass != $confirm_pass){
+      }elseif(strlen(field('new_pass')) < 8){
+         $message[] = 'Yeni şifre en az 8 karakter olmalıdır!';
+      }elseif(field('new_pass') !== field('confirm_pass')){
          $message[] = 'Yeni şifreler eşleşmiyor!';
       }else{
-         mysqli_query($conn, "UPDATE `user_form` SET password = '$confirm_pass' WHERE id = '$user_id'") or die('Query failed');
+         save_password($conn, $user_id, field('new_pass'));
+         session_regenerate_id(true);
          $message[] = 'Şifre başarıyla güncellendi!';
       }
    }
-   $message[] = 'Bilgiler güncellendi!';
 }
 
-$select_user = mysqli_query($conn, "SELECT * FROM `user_form` WHERE id = '$user_id'") or die('Query failed');
+$select_user = db_query($conn, "SELECT name, email FROM `user_form` WHERE id = ?", [$user_id]);
 $fetch_user = mysqli_fetch_assoc($select_user);
 ?>
 
@@ -76,6 +78,7 @@ $fetch_user = mysqli_fetch_assoc($select_user);
          <div class="card shadow-sm border-0" style="border-radius: 20px;">
             <div class="card-body p-4 p-lg-5">
                <form action="" method="post">
+                  <?php echo token_field(); ?>
                   
                   <div class="text-center mb-4">
                      <div style="width: 80px; height: 80px; background: #f4f1ea; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--accent-gold); margin: 0 auto;">
@@ -86,12 +89,12 @@ $fetch_user = mysqli_fetch_assoc($select_user);
 
                   <div class="form-group mb-3">
                      <label class="small font-weight-bold text-muted">AD SOYAD</label>
-                     <input type="text" name="update_name" value="<?php echo htmlspecialchars($fetch_user['name']); ?>" required class="form-control rounded-pill border-light shadow-sm py-4 px-4">
+                     <input type="text" name="update_name" maxlength="100" value="<?php echo htmlspecialchars($fetch_user['name']); ?>" required class="form-control rounded-pill border-light shadow-sm py-4 px-4">
                   </div>
 
                   <div class="form-group mb-4">
                      <label class="small font-weight-bold text-muted">E-POSTA</label>
-                     <input type="email" name="update_email" value="<?php echo htmlspecialchars($fetch_user['email']); ?>" required class="form-control rounded-pill border-light shadow-sm py-4 px-4">
+                     <input type="email" name="update_email" maxlength="100" value="<?php echo htmlspecialchars($fetch_user['email']); ?>" required class="form-control rounded-pill border-light shadow-sm py-4 px-4">
                   </div>
 
                   <hr>
@@ -103,10 +106,10 @@ $fetch_user = mysqli_fetch_assoc($select_user);
 
                   <div class="row">
                      <div class="col-6 mb-3">
-                        <input type="password" name="new_pass" placeholder="Yeni Şifre" class="form-control rounded-pill border-light shadow-sm py-4 px-4">
+                        <input type="password" name="new_pass" minlength="8" placeholder="Yeni Şifre" class="form-control rounded-pill border-light shadow-sm py-4 px-4">
                      </div>
                      <div class="col-6 mb-3">
-                        <input type="password" name="confirm_pass" placeholder="Şifre Tekrar" class="form-control rounded-pill border-light shadow-sm py-4 px-4">
+                        <input type="password" name="confirm_pass" minlength="8" placeholder="Şifre Tekrar" class="form-control rounded-pill border-light shadow-sm py-4 px-4">
                      </div>
                   </div>
 

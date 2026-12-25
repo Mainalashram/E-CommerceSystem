@@ -4,18 +4,14 @@
  * Modern UX with User Profile and Dynamic Cart
  */
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-include 'config.php';
+include_once 'functions.php';
 
 $user_id = $_SESSION['user_id'] ?? null;
 $username = "";
 $user_email = ""; // Added for a more professional detail in dropdown
 
 if($user_id) {
-    $select_profile = mysqli_query($conn, "SELECT name, email FROM `user_form` WHERE id = '$user_id'");
+    $select_profile = db_query($conn, "SELECT name, email FROM `user_form` WHERE id = ?", [$user_id]);
     if(mysqli_num_rows($select_profile) > 0) {
         $fetch_user = mysqli_fetch_assoc($select_profile);
         $username = $fetch_user['name'];
@@ -54,7 +50,7 @@ if($user_id) {
                         <div class="position-relative">
                             <i class="fas fa-shopping-bag" style="font-size: 20px; color: var(--primary-wood);"></i>
                             <?php 
-                                $select_cart_count = mysqli_query($conn, "SELECT * FROM `cart` WHERE user_id = '$user_id'");
+                                $select_cart_count = db_query($conn, "SELECT id FROM `cart` WHERE user_id = ?", [$user_id]);
                                 $cart_rows_number = mysqli_num_rows($select_cart_count);
                             ?>
                             <span class="badge badge-pill position-absolute d-flex align-items-center justify-content-center" 
