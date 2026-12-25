@@ -11,6 +11,11 @@
     
     --accent-gold: #C6A664; 
 
+    /* The names that the pages use for the same two colors.
+       الاسمان اللذان تستعملهما الصفحات للونين نفسيهما */
+    --light-beige: var(--base-light);
+    --primary-wood: var(--brand-wood);
+
     /* Neutrals */
     --white: #ffffff;
     --dark-slate: #212932;
@@ -43,7 +48,8 @@ body {
     flex-direction: column;
 }
 
-/* هذه الحاوية سنضعها في الخطوة رقم 3 */
+/* Takes the free height, so the footer stays at the bottom.
+   تأخذ المساحة الفارغة ليبقى أسفل الصفحة في مكانه */
 .content-wrapper {
     flex: 1 0 auto;
 }
