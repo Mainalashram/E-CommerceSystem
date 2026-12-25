@@ -46,14 +46,15 @@ This project is built with a strategic branding approach to ensure a premium use
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/Mainalashram/Ataket-Wood.git
+    git clone https://github.com/Mainalashram/E-CommerceSystem.git
     ```
 2.  **Database Configuration:**
-    * Import the `shop_db.sql` file into your local phpMyAdmin.
+    * Import the `ataket_shop.sql` file into your local phpMyAdmin. It creates the `ataket_shop` database with sample data.
     * Ensure the `config.php` matches your local server settings (Port, Username, Password).
 3.  **Run the project:**
     * Place the project folder in `C:/xampp/htdocs/`.
-    * Access via `http://localhost/Ataket-Wood/index.php`.
+    * Access via `http://localhost/E-CommerceSystem/index.php`.
+4.  **Sign in with the sample account:** `main.alashram@gmail.com`, password `demo1234`. It exists only in this sample database.
 
 ---
 

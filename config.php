@@ -1,2 +1,2 @@
 <?php
-$conn = mysqli_connect('localhost:3307', 'root', '', 'shop_dpu') or die('connection failed');
+$conn = mysqli_connect('localhost', 'root', '', 'ataket_shop') or die('connection failed');
