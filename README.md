@@ -14,11 +14,17 @@ This project is built with a strategic branding approach to ensure a premium use
 
 ## 🚀 Key Features
 
-* **User Authentication:** Secure registration and login system with persistent session management using PHP.
+* **User Accounts:** Registration, login and a profile page to change the name, e-mail and password.
+    * Passwords are saved as bcrypt hashes (`password_hash`). An older account with an md5 password is upgraded at its next login.
+    * Login lives in the PHP session. The browser never holds the number of the user.
+* **Protected Requests:** Every query uses prepared statements, every form carries a secret token, and texts are escaped before they are shown.
 * **Dynamic Product Catalog:** Products are fetched dynamically from a MySQL database with real-time price and image rendering.
-* **Integrated Shopping Cart:** * Real-time cart counter badge in the header.
+* **Integrated Shopping Cart:**
+    * Real-time cart counter badge in the header.
     * Update quantities and remove items directly from the cart.
-* **Secure Checkout System:** * Professional checkout flow with automatic order archiving.
+    * Prices are read from the database, never from the form.
+* **Checkout and Orders:**
+    * Checkout flow that saves the order, and a page where customers follow their orders.
     * Simulated payment methods (Cash on Delivery & Bank Transfer).
 * **Responsive UI:** Fully optimized with custom CSS and Bootstrap 4.5 for a seamless experience on Mobile, Tablet, and Desktop.
 
