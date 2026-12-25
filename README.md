@@ -75,5 +75,5 @@ This project is built with a strategic branding approach to ensure a premium use
 This project is open-source and available under the MIT License.
 
 ---
-**Developed by Main alashram** - 2022
+**Developed by Main Alashram** - 2022
 *Refined and optimized for premium woodcraft retail.*
